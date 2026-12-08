@@ -1,0 +1,22 @@
+name: Deploy Gateway
+on:
+  push:
+    branches: [main]
+    paths: ['deploy_tokens/**']
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Render (via Deploy Hook)
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+      - name: Wait + Health Check
+        run: |
+          sleep 60
+          for i in 1 2 3 4 5 6; do
+            if curl -sf ${{ secrets.GATEWAY_URL }}/ -H "x-ai-key: ${{ secrets.AI_KEY }}" > /dev/null; then echo "Gateway UP"; break; fi
+            echo "Waiting... $i"; sleep 20
+          done
+          curl -s ${{ secrets.GATEWAY_URL }}/status -H "x-ai-key: ${{ secrets.AI_KEY }}"
+          curl -s ${{ secrets.GATEWAY_URL }}/tokens -H "x-ai-key: ${{ secrets.AI_KEY }}"

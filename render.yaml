@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: core-ai-md5a-gateway
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    disk:
+      name: core-ai-disk
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: AI_KEY
+        generateValue: true
+      - key: DATA_DIR
+        value: /app/data
+      - key: DATABASE_URL
+        fromDatabase:
+          name: core-ai-db
+          property: connectionString
+databases:
+  - name: core-ai-db
+    plan: free

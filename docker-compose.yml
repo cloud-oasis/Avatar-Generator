@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: core
+      POSTGRES_PASSWORD: core
+      POSTGRES_DB: coreai
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  gateway:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://core:core@db:5432/coreai
+      AI_KEY: your-ai-key-here
+      DATA_DIR: /app/data
+    ports:
+      - "8000:8000"
+    volumes:
+      - diskdata:/app/data
+    depends_on:
+      - db
+volumes:
+  pgdata:
+  diskdata:

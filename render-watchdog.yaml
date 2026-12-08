@@ -1,0 +1,22 @@
+services:
+  - type: worker
+    name: core-ai-watchdog
+    env: docker
+    dockerfilePath: ./Dockerfile.watchdog
+    envVars:
+      - key: GATEWAY_URL
+        value: https://core-ai-md5a-gateway.onrender.com
+      - key: AI_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase: { name: core-ai-db, property: connectionString }
+      - key: DATA_DIR
+        value: /app/data
+      - key: S3_BUCKET
+        value: core-ai-md5a-backups
+      - key: TOKEN_BUDGET
+        value: "100000"
+      - key: WEBHOOK_URL
+        sync: false
+      - key: RENDER_DEPLOY_HOOK
+        sync: false

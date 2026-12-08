@@ -1,0 +1,7 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN apt-get update && apt-get install -y postgresql-client curl && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir -r requirements.txt
+COPY watchdog.md5a backup_to_s3.py restore_from_disk.py ./
+CMD python watchdog.md5a --loop --interval 30 --auto-redeploy
