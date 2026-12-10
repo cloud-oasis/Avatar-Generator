@@ -20,19 +20,19 @@ from pydantic import BaseModel, Field, validator
 
 # ---------- CONFIG ----------
 API_KEY = os.environ.get("AI_KEY", "your-ai-key-here")
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://core:core@localhost:5432/coreai")
+DATABASE_URL = os.environ.get("DATABASE_URL", "")  # empty = SQLite fallback (free-tier/no-DB deploys)
 # Disk: Render Disk mounted at /app/data, Railway Volume at /app/data, local ./data
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data" if Path("/app/data").exists() else "./data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 MASTER_FILE = DATA_DIR / "core_ai_master.md5a"
 
 # Try psycopg, fallback to sqlite for local dev if no postgres
+import sqlite3
 try:
     import psycopg
     HAS_PG = True
 except ImportError:
     HAS_PG = False
-    import sqlite3
 
 def md5a(data) -> str:
     canonical = json.dumps(data, sort_keys=True, separators=(',', ':')) if isinstance(data, dict) else str(data)
