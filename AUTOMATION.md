@@ -15,12 +15,17 @@ cleanup >30 days -> restore dry-run -> token check vs TOKEN_BUDGET.
 TOKEN BUDGET EXCEEDED -> webhook alert (Slack/Discord/Email via
 WEBHOOK_URL): "Core AI Token Budget Exceeded: 102,340 > 100,000,
 cost $0.42".
-[Koda: filed as the intended flow. Two claims outrun the filed
-artifacts — the deploy workflow's health check cannot fail its
-job as written, and the restore step names the --dry-run flag the
-script does not have. The daily backup line inherits the standing
-caveat: Disk contents are only included when the runner is the
-in-gateway scheduler.]
+[Koda: filed as the intended flow. One claim still outruns the
+filed artifacts — the deploy workflow's health check cannot fail
+its job as written. The --dry-run discrepancy is fixed
+(2026-12-10): restore_from_disk.py accepts --dry-run (dry-run is
+the default; --apply writes), verified exit 0. Frequency note:
+the restore dry-run runs hourly in the local automation.py --loop
+and daily in the 02:00 UTC backup flow above — both call the same
+check; the doc's daily line describes the backup pipeline, the
+script's hourly line is the local loop. The daily backup line
+inherits the standing caveat: Disk contents are only included
+when the runner is the in-gateway scheduler.]
 
 ## Chain-to-automation alignment — Robert, 2026-12-07 10:42 PST
 WRITE -> SECURE -> HOME1 -> STANDBY -> LOCK -> REPORT
