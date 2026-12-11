@@ -1,22 +1,48 @@
 name: Deploy Gateway
+
 on:
   push:
     branches: [main]
     paths: ['deploy_tokens/**']
   workflow_dispatch:
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Deploy to Render (via Deploy Hook)
-        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
-      - name: Wait + Health Check
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}" >/dev/null
+
+      # Fix for the AUTOMATION.md caveat:
+      # Old version curled "/" and never failed the job — the step always
+      # passed unless the very last /tokens curl happened to error, and it
+      # never verified "running": true. This version:
+      #   1. checks /status (same endpoint the 15-min monitor uses)
+      #   2. requires "running": true in the response body
+      #   3. retries up to 6 times (~2 extra minutes worst case)
+      #   4. exits 1 (job FAILS) if the gateway never reports healthy
+      - name: Wait + Health Check (fails the job if gateway is down)
         run: |
           sleep 60
+          ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -sf ${{ secrets.GATEWAY_URL }}/ -H "x-ai-key: ${{ secrets.AI_KEY }}" > /dev/null; then echo "Gateway UP"; break; fi
-            echo "Waiting... $i"; sleep 20
+            resp="$(curl -sf "${{ secrets.GATEWAY_URL }}/status" \
+                       -H "x-ai-key: ${{ secrets.AI_KEY }}")" \
+              || { echo "attempt $i: /status unreachable, waiting..."; sleep 20; continue; }
+            if printf '%s' "$resp" | grep -q '"running"[[:space:]]*:[[:space:]]*true'; then
+              echo "Gateway UP after attempt $i: $resp"
+              ok=1
+              break
+            fi
+            echo "attempt $i: /status reachable but not running: $resp"
+            sleep 20
           done
-          curl -s ${{ secrets.GATEWAY_URL }}/status -H "x-ai-key: ${{ secrets.AI_KEY }}"
-          curl -s ${{ secrets.GATEWAY_URL }}/tokens -H "x-ai-key: ${{ secrets.AI_KEY }}"
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Health check FAILED: gateway not running:true after 6 attempts"
+            exit 1
+          fi
+          # Informational only — dump token stats for the deploy log.
+          curl -sf "${{ secrets.GATEWAY_URL }}/tokens" \
+               -H "x-ai-key: ${{ secrets.AI_KEY }}" || true
